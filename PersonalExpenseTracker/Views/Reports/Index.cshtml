@@ -1,0 +1,188 @@
+@model PersonalExpenseTracker.ViewModels.ReportsViewModel
+
+@{
+    ViewData["Title"] = "Reports & Export";
+    string startStr = Model.StartDate.HasValue ? Model.StartDate.Value.ToString("yyyy-MM-dd") : "";
+    string endStr = Model.EndDate.HasValue ? Model.EndDate.Value.ToString("yyyy-MM-dd") : "";
+}
+
+<div class="container py-3">
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <p class="text-primary small fw-bold mb-1" style="letter-spacing: 1px;">DATA & AUDIT</p>
+            <h2 class="fw-bold mb-0">Financial Reports & Exports</h2>
+            <p class="text-muted mb-0">Download statements or generate official printable documentation</p>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" asp-route-filter="this_month"
+               class="btn btn-sm @(Model.FilterType == "this_month" ? "btn-primary" : "btn-outline-secondary")">
+                This Month
+            </a>
+            <a asp-action="Index" asp-route-filter="last_month"
+               class="btn btn-sm @(Model.FilterType == "last_month" ? "btn-primary" : "btn-outline-secondary")">
+                Last Month
+            </a>
+            <a asp-action="Index" asp-route-filter="this_year"
+               class="btn btn-sm @(Model.FilterType == "this_year" ? "btn-primary" : "btn-outline-secondary")">
+                This Year
+            </a>
+            <a asp-action="Index" asp-route-filter="all"
+               class="btn btn-sm @(Model.FilterType == "all" ? "btn-primary" : "btn-outline-secondary")">
+                All Records
+            </a>
+            <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#customReportDate">
+                📅 Date Range
+            </button>
+        </div>
+    </div>
+
+    <!-- Custom Range Collapse -->
+    <div class="collapse mb-4 @(Model.FilterType == "custom" ? "show" : "")" id="customReportDate">
+        <div class="card p-3 border-0 shadow-sm bg-light">
+            <form method="get" asp-action="Index" class="row g-3 align-items-end">
+                <input type="hidden" name="filter" value="custom" />
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold">From Date</label>
+                    <input type="date" name="startDate" class="form-control form-control-sm" value="@startStr" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold">To Date</label>
+                    <input type="date" name="endDate" class="form-control form-control-sm" value="@endStr" required />
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary btn-sm px-4">Filter Records</button>
+                    <a asp-action="Index" asp-route-filter="this_month" class="btn btn-outline-secondary btn-sm ms-2">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Export Action Cards -->
+    <div class="row g-4 mb-4">
+        <!-- Unified Statement CSV -->
+        <div class="col-md-4">
+            <div class="card h-100 p-4 border-0 shadow-sm export-card">
+                <div class="export-icon bg-primary-subtle text-primary mb-3">📄</div>
+                <h5 class="fw-bold mb-1">Unified Statement (CSV)</h5>
+                <p class="text-muted small mb-4">Complete timeline of income and expense transactions in a single Excel/CSV spreadsheet.</p>
+                <a asp-action="ExportAllCsv" asp-route-startDate="@startStr" asp-route-endDate="@endStr"
+                   class="btn btn-primary btn-sm mt-auto">
+                    Download Unified CSV
+                </a>
+            </div>
+        </div>
+
+        <!-- Expenses Only CSV -->
+        <div class="col-md-4">
+            <div class="card h-100 p-4 border-0 shadow-sm export-card">
+                <div class="export-icon bg-danger-subtle text-danger mb-3">💳</div>
+                <h5 class="fw-bold mb-1">Expenses Ledger (CSV)</h5>
+                <p class="text-muted small mb-4">Export all categorized expenditures, dates, descriptions, and amounts for tax or tracking.</p>
+                <a asp-action="ExportExpensesCsv" asp-route-startDate="@startStr" asp-route-endDate="@endStr"
+                   class="btn btn-outline-danger btn-sm mt-auto">
+                    Download Expenses CSV
+                </a>
+            </div>
+        </div>
+
+        <!-- Printable Statement -->
+        <div class="col-md-4">
+            <div class="card h-100 p-4 border-0 shadow-sm export-card">
+                <div class="export-icon bg-success-subtle text-success mb-3">🖨️</div>
+                <h5 class="fw-bold mb-1">Printable Statement</h5>
+                <p class="text-muted small mb-4">Formal, cleanly formatted account statement ready to print or export as PDF via browser.</p>
+                <a asp-action="Statement" asp-route-filter="@Model.FilterType" asp-route-startDate="@startStr" asp-route-endDate="@endStr"
+                   target="_blank" class="btn btn-success text-white btn-sm mt-auto">
+                    View Statement (Print / PDF) ↗
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Statement Preview Table -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0 fw-bold">Period Overview Preview</h5>
+                <small class="text-muted">Total @Model.Transactions.Count recorded transactions</small>
+            </div>
+            <div class="d-flex gap-3">
+                <span class="text-success small fw-bold">Inflow: +₹@Model.TotalIncome.ToString("N2")</span>
+                <span class="text-danger small fw-bold">Outflow: -₹@Model.TotalExpenses.ToString("N2")</span>
+                <span class="text-primary small fw-bold">Net: ₹@Model.NetSavings.ToString("N2")</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Category / Source</th>
+                        <th>Description</th>
+                        <th class="text-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Transactions.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">No records found for the selected timeframe.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var t in Model.Transactions.Take(25))
+                        {
+                            <tr>
+                                <td>@t.Date.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <span class="badge @(t.Type == "Income" ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                                        @t.Type
+                                    </span>
+                                </td>
+                                <td class="fw-bold">@t.CategoryOrSource</td>
+                                <td class="text-muted small">@(string.IsNullOrWhiteSpace(t.Description) ? "-" : t.Description)</td>
+                                <td class="text-end fw-bold @(t.Type == "Income" ? "text-success" : "text-danger")">
+                                    @(t.Type == "Income" ? "+" : "-") ₹@t.Amount.ToString("N2")
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.Transactions.Count > 25)
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-2 text-muted small bg-light">
+                                    Showing first 25 transactions of @Model.Transactions.Count. Download the CSV or open the full Printable Statement to view all.
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    .export-card {
+        border-radius: 14px;
+        transition: transform 0.2s;
+    }
+    .export-card:hover {
+        transform: translateY(-2px);
+    }
+    .export-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+</style>

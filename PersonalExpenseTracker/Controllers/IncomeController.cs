@@ -15,7 +15,7 @@ namespace PersonalExpenseTracker.Controllers
             _dbConnection = dbConnection;
         }
 
-        public IActionResult Index()
+        public IActionResult Index(string? search = null, string? source = null, DateTime? startDate = null, DateTime? endDate = null, decimal? minAmount = null, decimal? maxAmount = null)
         {
             int? userId = HttpContext.Session.GetInt32("UserId");
 
@@ -25,18 +25,81 @@ namespace PersonalExpenseTracker.Controllers
             }
 
             List<Income> incomes = new List<Income>();
+            List<string> sources = new List<string>();
 
             using SqlConnection connection = _dbConnection.GetConnection();
             connection.Open();
 
-            string query = @"
+            // Fetch distinct sources for dropdown filter
+            string srcQuery = "SELECT DISTINCT Source FROM Income WHERE UserId = @UserId ORDER BY Source";
+            using (SqlCommand srcCmd = new SqlCommand(srcQuery, connection))
+            {
+                srcCmd.Parameters.AddWithValue("@UserId", userId.Value);
+                using SqlDataReader srcReader = srcCmd.ExecuteReader();
+                while (srcReader.Read())
+                {
+                    sources.Add(srcReader["Source"].ToString() ?? "");
+                }
+            }
+
+            // Build dynamic search query
+            var query = @"
                 SELECT IncomeId, UserId, Source, Amount, IncomeDate, Description
                 FROM Income
-                WHERE UserId = @UserId
-                ORDER BY IncomeDate DESC, IncomeId DESC";
+                WHERE UserId = @UserId";
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                query += " AND (Source LIKE @Search OR Description LIKE @Search)";
+            }
+
+            if (!string.IsNullOrWhiteSpace(source))
+            {
+                query += " AND Source = @Source";
+            }
+
+            if (startDate.HasValue)
+            {
+                query += " AND IncomeDate >= @StartDate";
+            }
+
+            if (endDate.HasValue)
+            {
+                query += " AND IncomeDate <= @EndDate";
+            }
+
+            if (minAmount.HasValue)
+            {
+                query += " AND Amount >= @MinAmount";
+            }
+
+            if (maxAmount.HasValue)
+            {
+                query += " AND Amount <= @MaxAmount";
+            }
+
+            query += " ORDER BY IncomeDate DESC, IncomeId DESC";
 
             using SqlCommand command = new SqlCommand(query, connection);
             command.Parameters.AddWithValue("@UserId", userId.Value);
+
+            if (!string.IsNullOrWhiteSpace(search))
+                command.Parameters.AddWithValue("@Search", $"%{search.Trim()}%");
+
+            if (!string.IsNullOrWhiteSpace(source))
+                command.Parameters.AddWithValue("@Source", source);
+
+            if (startDate.HasValue)
+                command.Parameters.AddWithValue("@StartDate", startDate.Value);
+
+            if (endDate.HasValue)
+                command.Parameters.AddWithValue("@EndDate", endDate.Value.Date.AddDays(1).AddTicks(-1));
+
+            if (minAmount.HasValue)
+                command.Parameters.AddWithValue("@MinAmount", minAmount.Value);
+
+            if (maxAmount.HasValue)
+                command.Parameters.AddWithValue("@MaxAmount", maxAmount.Value);
 
             using SqlDataReader reader = command.ExecuteReader();
 
@@ -54,6 +117,16 @@ namespace PersonalExpenseTracker.Controllers
                         : reader["Description"].ToString()
                 });
             }
+
+            ViewBag.Sources = sources;
+            ViewBag.Search = search;
+            ViewBag.SelectedSource = source;
+            ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+            ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+            ViewBag.MinAmount = minAmount;
+            ViewBag.MaxAmount = maxAmount;
+            ViewBag.TotalFilteredAmount = incomes.Sum(i => i.Amount);
+            ViewBag.HasFilter = !string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(source) || startDate.HasValue || endDate.HasValue || minAmount.HasValue || maxAmount.HasValue;
 
             return View(incomes);
         }

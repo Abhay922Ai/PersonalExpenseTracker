@@ -26,5 +26,13 @@
                 return (TotalSavings / SavingsTarget) * 100;
             }
         }
+
+        public decimal SavingsRate => TotalIncome > 0
+            ? Math.Round(((TotalIncome - TotalExpenses) / TotalIncome) * 100, 1)
+            : 0;
+
+        public int OverBudgetAlertCount { get; set; }
+
+        public int ActiveBudgetsCount { get; set; }
     }
 }

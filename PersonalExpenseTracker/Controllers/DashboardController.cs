@@ -75,6 +75,46 @@ namespace PersonalExpenseTracker.Controllers
                         reader.GetString(4);
                 }
             }
+            reader.Close();
+
+            // Check budgets for current month
+            try
+            {
+                int currentMonth = DateTime.Now.Month;
+                int currentYear = DateTime.Now.Year;
+
+                string budgetCheckQuery = @"
+                    SELECT b.Category, b.MonthlyLimit,
+                           ISNULL((SELECT SUM(e.Amount) FROM Expenses e 
+                                   WHERE e.UserId = @UserId 
+                                     AND e.Category = b.Category 
+                                     AND MONTH(e.ExpenseDate) = @Month 
+                                     AND YEAR(e.ExpenseDate) = @Year), 0) AS Spent
+                    FROM Budgets b
+                    WHERE b.UserId = @UserId AND b.Month = @Month AND b.Year = @Year";
+
+                using SqlCommand bCmd = new SqlCommand(budgetCheckQuery, connection);
+                bCmd.Parameters.AddWithValue("@UserId", userId.Value);
+                bCmd.Parameters.AddWithValue("@Month", currentMonth);
+                bCmd.Parameters.AddWithValue("@Year", currentYear);
+
+                using SqlDataReader bReader = bCmd.ExecuteReader();
+                int overCount = 0;
+                int activeCount = 0;
+                while (bReader.Read())
+                {
+                    activeCount++;
+                    decimal limit = Convert.ToDecimal(bReader["MonthlyLimit"]);
+                    decimal spent = Convert.ToDecimal(bReader["Spent"]);
+                    if (spent > limit) overCount++;
+                }
+                dashboard.OverBudgetAlertCount = overCount;
+                dashboard.ActiveBudgetsCount = activeCount;
+            }
+            catch
+            {
+                // Soft fail if budgets table is not yet queried
+            }
 
             dashboard.Balance =
                 dashboard.TotalIncome - dashboard.TotalExpenses;

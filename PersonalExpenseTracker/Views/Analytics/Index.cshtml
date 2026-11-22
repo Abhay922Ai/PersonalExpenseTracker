@@ -1,0 +1,586 @@
+@model PersonalExpenseTracker.ViewModels.AnalyticsViewModel
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Financial Analytics";
+    var categoryLabelsJson = JsonSerializer.Serialize(Model.CategoryBreakdown.Select(c => c.Category));
+    var categoryAmountsJson = JsonSerializer.Serialize(Model.CategoryBreakdown.Select(c => c.Amount));
+
+    var monthlyLabelsJson = JsonSerializer.Serialize(Model.MonthlyTrends.Select(m => m.MonthLabel));
+    var monthlyIncomeJson = JsonSerializer.Serialize(Model.MonthlyTrends.Select(m => m.Income));
+    var monthlyExpenseJson = JsonSerializer.Serialize(Model.MonthlyTrends.Select(m => m.Expense));
+
+    var dailyLabelsJson = JsonSerializer.Serialize(Model.DailySpending.Select(d => d.DateLabel));
+    var dailyAmountsJson = JsonSerializer.Serialize(Model.DailySpending.Select(d => d.Amount));
+}
+
+<div class="container analytics-container">
+
+    <!-- Header & Period Filter -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <p class="analytics-label">FINANCIAL INTELLIGENCE</p>
+            <h1 class="analytics-title">Spending & Cash Flow Analysis</h1>
+            <p class="text-muted mb-0">Showing statistics for: <strong class="text-primary">@Model.PeriodTitle</strong></p>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="filter-bar d-flex flex-wrap gap-2 align-items-center">
+            <a asp-action="Index" asp-route-period="this_month"
+               class="btn btn-sm @(Model.Period == "this_month" ? "btn-primary" : "btn-outline-secondary")">
+                This Month
+            </a>
+            <a asp-action="Index" asp-route-period="last_month"
+               class="btn btn-sm @(Model.Period == "last_month" ? "btn-primary" : "btn-outline-secondary")">
+                Last Month
+            </a>
+            <a asp-action="Index" asp-route-period="last_3_months"
+               class="btn btn-sm @(Model.Period == "last_3_months" ? "btn-primary" : "btn-outline-secondary")">
+                Last 3 Months
+            </a>
+            <a asp-action="Index" asp-route-period="this_year"
+               class="btn btn-sm @(Model.Period == "this_year" ? "btn-primary" : "btn-outline-secondary")">
+                This Year
+            </a>
+            <a asp-action="Index" asp-route-period="all"
+               class="btn btn-sm @(Model.Period == "all" ? "btn-primary" : "btn-outline-secondary")">
+                All Time
+            </a>
+            <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#customFilterCollapse">
+                📅 Custom Date
+            </button>
+        </div>
+    </div>
+
+    <!-- Custom Date Filter Dropdown -->
+    <div class="collapse mb-4 @(Model.Period == "custom" ? "show" : "")" id="customFilterCollapse">
+        <div class="card p-3 border-0 shadow-sm bg-light">
+            <form method="get" asp-action="Index" class="row g-3 align-items-end">
+                <input type="hidden" name="period" value="custom" />
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold">Start Date</label>
+                    <input type="date" name="startDate" class="form-control form-control-sm"
+                           value="@(Model.StartDate.HasValue ? Model.StartDate.Value.ToString("yyyy-MM-dd") : "")" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold">End Date</label>
+                    <input type="date" name="endDate" class="form-control form-control-sm"
+                           value="@(Model.EndDate.HasValue ? Model.EndDate.Value.ToString("yyyy-MM-dd") : "")" required />
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary btn-sm px-4">Apply Filter</button>
+                    <a asp-action="Index" asp-route-period="this_month" class="btn btn-outline-secondary btn-sm ms-2">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Primary KPI Cards -->
+    <div class="row g-3 mb-4">
+        <!-- Total Income -->
+        <div class="col-lg-3 col-md-6">
+            <div class="kpi-card income">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="kpi-label">TOTAL INCOME</span>
+                        <h2 class="kpi-value text-success">₹@Model.TotalIncome.ToString("N2")</h2>
+                    </div>
+                    <div class="kpi-icon bg-success-subtle text-success">↑</div>
+                </div>
+                <small class="text-muted">@Model.TotalIncomeTransactions incoming deposits</small>
+            </div>
+        </div>
+
+        <!-- Total Expenses -->
+        <div class="col-lg-3 col-md-6">
+            <div class="kpi-card expense">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="kpi-label">TOTAL SPENT</span>
+                        <h2 class="kpi-value text-danger">₹@Model.TotalExpenses.ToString("N2")</h2>
+                    </div>
+                    <div class="kpi-icon bg-danger-subtle text-danger">↓</div>
+                </div>
+                <small class="text-muted">@Model.TotalExpenseTransactions recorded transactions</small>
+            </div>
+        </div>
+
+        <!-- Net Savings -->
+        <div class="col-lg-3 col-md-6">
+            <div class="kpi-card savings">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="kpi-label">NET CASH FLOW</span>
+                        <h2 class="kpi-value @(Model.NetSavings >= 0 ? "text-primary" : "text-danger")">
+                            ₹@Model.NetSavings.ToString("N2")
+                        </h2>
+                    </div>
+                    <div class="kpi-icon bg-primary-subtle text-primary">₹</div>
+                </div>
+                <small class="text-muted">Income minus expenses</small>
+            </div>
+        </div>
+
+        <!-- Savings Rate -->
+        <div class="col-lg-3 col-md-6">
+            <div class="kpi-card rate">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <span class="kpi-label">SAVINGS RATE</span>
+                        <h2 class="kpi-value @(Model.SavingsRate >= 20 ? "text-success" : Model.SavingsRate > 0 ? "text-warning" : "text-danger")">
+                            @Model.SavingsRate.ToString("N1")%
+                        </h2>
+                    </div>
+                    <div class="kpi-icon bg-info-subtle text-info">🎯</div>
+                </div>
+                <small class="text-muted">Target is ≥ 20% of income</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Secondary Metric Bar -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="metric-mini-card">
+                <span class="text-muted small">Daily Average Spend</span>
+                <h4 class="mb-0 fw-bold">₹@Model.AvgDailySpending.ToString("N2") <span class="small text-muted fw-normal">/ day</span></h4>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="metric-mini-card">
+                <span class="text-muted small">Top Expense Category</span>
+                <h4 class="mb-0 fw-bold text-danger">
+                    @Model.TopExpenseCategory
+                    @if (Model.TopExpenseAmount > 0)
+                    {
+                        <span class="small text-muted fw-normal">(₹@Model.TopExpenseAmount.ToString("N2"))</span>
+                    }
+                </h4>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="metric-mini-card">
+                <span class="text-muted small">Top Income Source</span>
+                <h4 class="mb-0 fw-bold text-success">
+                    @Model.TopIncomeSource
+                    @if (Model.TopIncomeAmount > 0)
+                    {
+                        <span class="small text-muted fw-normal">(₹@Model.TopIncomeAmount.ToString("N2"))</span>
+                    }
+                </h4>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smart Financial Insights -->
+    @if (Model.SmartInsights.Any())
+    {
+        <div class="card border-0 shadow-sm mb-4 insights-card">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="badge bg-primary text-white me-2 px-2 py-1">AI INSIGHTS</span>
+                    <h5 class="mb-0 fw-bold">Smart Financial Observations & Tips</h5>
+                </div>
+                <div class="row g-2">
+                    @foreach (var insight in Model.SmartInsights)
+                    {
+                        <div class="col-md-6">
+                            <div class="insight-pill p-2 px-3 rounded bg-white border">
+                                @insight
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Visual Charts Row 1 -->
+    <div class="row g-4 mb-4">
+        <!-- Doughnut: Expense by Category -->
+        <div class="col-lg-5">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h5>Spending by Category</h5>
+                    <small class="text-muted">Proportion of expenditures</small>
+                </div>
+                @if (Model.CategoryBreakdown.Any())
+                {
+                    <div class="chart-container" style="position: relative; height: 280px;">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5 text-muted">
+                        <div style="font-size: 2.5rem;">📊</div>
+                        <p class="mt-2">No expenses logged for this period.</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Grouped Bar: Monthly Cash Flow Trend -->
+        <div class="col-lg-7">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h5>Cash Flow Trend (Income vs Expenses)</h5>
+                    <small class="text-muted">Monthly comparison over time</small>
+                </div>
+                <div class="chart-container" style="position: relative; height: 280px;">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visual Charts Row 2 -->
+    <div class="row g-4 mb-4">
+        <!-- Daily Spend Line Chart -->
+        <div class="col-lg-7">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h5>Daily Spending Trajectory</h5>
+                    <small class="text-muted">Expenditures by day in selected range</small>
+                </div>
+                @if (Model.DailySpending.Any())
+                {
+                    <div class="chart-container" style="position: relative; height: 260px;">
+                        <canvas id="dailyChart"></canvas>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5 text-muted">
+                        <div style="font-size: 2rem;">📈</div>
+                        <p class="mt-2">No daily activity recorded for this period.</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- 50/30/20 Rule Benchmark -->
+        <div class="col-lg-5">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h5>50 / 30 / 20 Budget Health Model</h5>
+                    <small class="text-muted">Ideal distribution of your income</small>
+                </div>
+
+                <div class="rule-box mt-3">
+                    <!-- Needs -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-dark">🏠 Needs & Essentials (Target: 50%)</span>
+                            <span class="fw-bold">₹@Model.NeedsAmount.ToString("N2") (@Model.NeedsPercent%)</span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar bg-primary" role="progressbar"
+                                 style="width: @Math.Min(Model.NeedsPercent, 100)%"></div>
+                        </div>
+                        <small class="text-muted">Rent, Groceries, Utilities, Bills, Health, Transport</small>
+                    </div>
+
+                    <!-- Wants -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-dark">🍿 Wants & Lifestyle (Target: 30%)</span>
+                            <span class="fw-bold">₹@Model.WantsAmount.ToString("N2") (@Model.WantsPercent%)</span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar bg-warning" role="progressbar"
+                                 style="width: @Math.Min(Model.WantsPercent, 100)%"></div>
+                        </div>
+                        <small class="text-muted">Dining out, Entertainment, Shopping, Hobbies</small>
+                    </div>
+
+                    <!-- Savings -->
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-dark">💰 Savings & Investments (Target: 20%)</span>
+                            <span class="fw-bold">₹@Model.SavingsRuleAmount.ToString("N2") (@Model.SavingsRulePercent%)</span>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar bg-success" role="progressbar"
+                                 style="width: @Math.Min(Model.SavingsRulePercent, 100)%"></div>
+                        </div>
+                        <small class="text-muted">Retained earnings, Savings goals, Emergency fund</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Breakdown Table -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold">Detailed Category Breakdown</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Category</th>
+                        <th>Transactions</th>
+                        <th>Amount</th>
+                        <th>Percentage of Spending</th>
+                        <th style="width: 250px;">Distribution</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.CategoryBreakdown.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">No expenses recorded in this period.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var cat in Model.CategoryBreakdown)
+                        {
+                            <tr>
+                                <td class="fw-bold">@cat.Category</td>
+                                <td>@cat.TransactionCount</td>
+                                <td class="fw-bold text-danger">₹@cat.Amount.ToString("N2")</td>
+                                <td>@cat.Percentage%</td>
+                                <td>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar bg-danger" role="progressbar" style="width: @cat.Percentage%"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Styles -->
+<style>
+    .analytics-container {
+        padding-top: 10px;
+        padding-bottom: 40px;
+    }
+    .analytics-label {
+        color: #2563eb;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+        margin-bottom: 4px;
+    }
+    .analytics-title {
+        font-size: 1.85rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    .kpi-card {
+        background: white;
+        border-radius: 14px;
+        padding: 20px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 4px 15px rgba(15, 23, 42, 0.05);
+        height: 100%;
+        transition: transform 0.2s;
+    }
+    .kpi-card:hover {
+        transform: translateY(-2px);
+    }
+    .kpi-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #6b7280;
+        letter-spacing: 0.8px;
+    }
+    .kpi-value {
+        font-size: 1.6rem;
+        font-weight: 700;
+        margin-top: 6px;
+        margin-bottom: 4px;
+    }
+    .kpi-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    .metric-mini-card {
+        background: white;
+        border-radius: 12px;
+        padding: 16px 20px;
+        border: 1px solid #e5e7eb;
+    }
+    .insights-card {
+        background: linear-gradient(135deg, #eff6ff, #f8fafc);
+        border: 1px solid #bfdbfe !important;
+    }
+    .insight-pill {
+        font-size: 13.5px;
+        color: #1e293b;
+    }
+    .chart-card {
+        background: white;
+        border-radius: 14px;
+        padding: 22px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 4px 15px rgba(15, 23, 42, 0.05);
+        height: 100%;
+    }
+    .chart-header h5 {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 2px;
+    }
+</style>
+
+<!-- Chart.js Script -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // 1. Category Doughnut Chart
+        const catCanvas = document.getElementById('categoryChart');
+        if (catCanvas) {
+            const catLabels = @Html.Raw(categoryLabelsJson);
+            const catAmounts = @Html.Raw(categoryAmountsJson);
+
+            const palette = [
+                '#ef4444', '#f97316', '#f59e0b', '#10b981', '#06b6d4',
+                '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899', '#64748b'
+            ];
+
+            new Chart(catCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: catLabels,
+                    datasets: [{
+                        data: catAmounts,
+                        backgroundColor: palette.slice(0, catLabels.length),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, font: { size: 11 } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const val = context.raw || 0;
+                                    return ` ₹${val.toLocaleString('en-IN', {minimumFractionDigits: 2})}`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+
+        // 2. Monthly Trend Grouped Bar Chart
+        const trendCanvas = document.getElementById('trendChart');
+        if (trendCanvas) {
+            const monthLabels = @Html.Raw(monthlyLabelsJson);
+            const monthIncomes = @Html.Raw(monthlyIncomeJson);
+            const monthExpenses = @Html.Raw(monthlyExpenseJson);
+
+            new Chart(trendCanvas, {
+                type: 'bar',
+                data: {
+                    labels: monthLabels,
+                    datasets: [
+                        {
+                            label: 'Income',
+                            data: monthIncomes,
+                            backgroundColor: '#22c55e',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Expenses',
+                            data: monthExpenses,
+                            backgroundColor: '#ef4444',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(val) { return '₹' + val.toLocaleString('en-IN'); }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ₹${context.raw.toLocaleString('en-IN', {minimumFractionDigits: 2})}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 3. Daily Spending Line Chart
+        const dailyCanvas = document.getElementById('dailyChart');
+        if (dailyCanvas) {
+            const dailyLabels = @Html.Raw(dailyLabelsJson);
+            const dailyAmounts = @Html.Raw(dailyAmountsJson);
+
+            new Chart(dailyCanvas, {
+                type: 'line',
+                data: {
+                    labels: dailyLabels,
+                    datasets: [{
+                        label: 'Daily Spending (₹)',
+                        data: dailyAmounts,
+                        fill: true,
+                        backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                        borderColor: '#ef4444',
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#ef4444'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(val) { return '₹' + val.toLocaleString('en-IN'); }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Spent: ₹${context.raw.toLocaleString('en-IN', {minimumFractionDigits: 2})}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>

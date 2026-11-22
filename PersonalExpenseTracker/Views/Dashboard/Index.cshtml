@@ -21,6 +21,19 @@
         </div>
     </div>
 
+    @if (Model.OverBudgetAlertCount > 0)
+    {
+        <div class="alert alert-danger d-flex align-items-center shadow-sm mb-4" role="alert">
+            <span class="fs-4 me-3">⚠️</span>
+            <div class="flex-grow-1">
+                <strong>Budget Warning!</strong> You have exceeded your monthly spending limit in <strong>@Model.OverBudgetAlertCount</strong> category.
+            </div>
+            <a asp-controller="Budget" asp-action="Index" class="btn btn-danger btn-sm text-white ms-3">
+                Review Budgets →
+            </a>
+        </div>
+    }
+
 
     <!-- Financial Summary -->
     <div class="row g-4">
@@ -283,6 +296,63 @@
                         <div>
                             <strong>New Goal</strong>
                             <small>Set a savings target</small>
+                        </div>
+
+                        <span class="action-arrow">
+                            →
+                        </span>
+
+                    </a>
+
+                    <a asp-controller="Analytics"
+                       asp-action="Index"
+                       class="action-item">
+
+                        <span class="action-icon" style="background: #e0e7ff; color: #4338ca;">
+                            📊
+                        </span>
+
+                        <div>
+                            <strong>Analytics & Charts</strong>
+                            <small>Spending trends & health score</small>
+                        </div>
+
+                        <span class="action-arrow">
+                            →
+                        </span>
+
+                    </a>
+
+                    <a asp-controller="Budget"
+                       asp-action="Index"
+                       class="action-item">
+
+                        <span class="action-icon" style="background: #fef3c7; color: #b45309;">
+                            🎯
+                        </span>
+
+                        <div>
+                            <strong>Monthly Budgets</strong>
+                            <small>Category limits & alerts</small>
+                        </div>
+
+                        <span class="action-arrow">
+                            →
+                        </span>
+
+                    </a>
+
+                    <a asp-controller="Reports"
+                       asp-action="Index"
+                       class="action-item">
+
+                        <span class="action-icon" style="background: #f3e8ff; color: #7e22ce;">
+                            📄
+                        </span>
+
+                        <div>
+                            <strong>Export & Reports</strong>
+                            <small>CSV download & PDF statements</small>
                         </div>
 
                         <span class="action-arrow">

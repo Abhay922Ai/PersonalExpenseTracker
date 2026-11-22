@@ -69,3 +69,19 @@ BEGIN
     );
 END
 GO
+
+-- 5. Budgets Table
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = N'Budgets')
+BEGIN
+    CREATE TABLE Budgets (
+        BudgetId INT IDENTITY(1,1) PRIMARY KEY,
+        UserId INT NOT NULL,
+        Category NVARCHAR(100) NOT NULL,
+        MonthlyLimit DECIMAL(18,2) NOT NULL,
+        Month INT NOT NULL,
+        Year INT NOT NULL,
+        CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
+        CONSTRAINT FK_Budgets_Users FOREIGN KEY (UserId) REFERENCES Users(UserId) ON DELETE CASCADE
+    );
+END
+GO

@@ -1,0 +1,235 @@
+@model PersonalExpenseTracker.ViewModels.ReportsViewModel
+
+@{
+    Layout = null; // Standalone printable document
+    decimal savingsRate = Model.TotalIncome > 0
+        ? Math.Round(((Model.TotalIncome - Model.TotalExpenses) / Model.TotalIncome) * 100, 1)
+        : 0;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Financial Statement - @Model.UserName</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            padding: 30px 0;
+        }
+        .statement-paper {
+            max-width: 900px;
+            margin: auto;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e2e8f0;
+        }
+        .statement-header {
+            border-bottom: 2px solid #2563eb;
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+        }
+        .brand-badge {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            font-weight: bold;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .summary-box {
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        @@media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            .statement-paper {
+                box-shadow: none;
+                border: none;
+                padding: 0;
+                max-width: 100%;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Print Action Bar (Hidden on print) -->
+    <div class="container mb-3 no-print" style="max-width: 900px;">
+        <div class="d-flex justify-content-between align-items-center bg-white p-3 rounded shadow-sm border">
+            <div>
+                <a href="javascript:window.close()" class="btn btn-outline-secondary btn-sm me-2">← Back</a>
+                <span class="text-muted small">Ready to print or save as PDF</span>
+            </div>
+            <div>
+                <button onclick="window.print()" class="btn btn-primary btn-sm px-4">
+                    🖨️ Print / Save as PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statement Document -->
+    <div class="statement-paper">
+
+        <!-- Header -->
+        <div class="statement-header d-flex justify-content-between align-items-start">
+            <div>
+                <span class="brand-badge">ExpenseTrack</span>
+                <h3 class="fw-bold mt-2 mb-0">Financial Statement</h3>
+                <small class="text-muted">Personal Cash Flow & Transaction Ledger</small>
+            </div>
+            <div class="text-end">
+                <p class="mb-0 small text-muted">Generated On</p>
+                <p class="fw-bold mb-1">@Model.GeneratedAt.ToString("dd MMM yyyy, HH:mm")</p>
+                <p class="mb-0 small text-muted">Statement Period</p>
+                <p class="fw-bold text-primary mb-0">
+                    @(Model.StartDate.HasValue ? Model.StartDate.Value.ToString("dd MMM yyyy") : "Beginning")
+                    to
+                    @(Model.EndDate.HasValue ? Model.EndDate.Value.ToString("dd MMM yyyy") : "Present")
+                </p>
+            </div>
+        </div>
+
+        <!-- Account Holder Info -->
+        <div class="row mb-4">
+            <div class="col-6">
+                <span class="text-muted small d-block">Account Holder</span>
+                <strong class="fs-5">@Model.UserName</strong>
+                <span class="d-block text-muted small">@Model.UserEmail</span>
+            </div>
+            <div class="col-6 text-end">
+                <span class="text-muted small d-block">Report Type</span>
+                <strong>Comprehensive Activity Statement</strong>
+                <span class="d-block text-muted small">Total Transactions: @Model.Transactions.Count</span>
+            </div>
+        </div>
+
+        <!-- Summary KPIs -->
+        <div class="summary-box">
+            <div class="row text-center g-3">
+                <div class="col-3">
+                    <small class="text-muted d-block fw-bold">TOTAL INFLOW</small>
+                    <span class="fs-5 fw-bold text-success">+₹@Model.TotalIncome.ToString("N2")</span>
+                </div>
+                <div class="col-3">
+                    <small class="text-muted d-block fw-bold">TOTAL OUTFLOW</small>
+                    <span class="fs-5 fw-bold text-danger">-₹@Model.TotalExpenses.ToString("N2")</span>
+                </div>
+                <div class="col-3">
+                    <small class="text-muted d-block fw-bold">NET CASH FLOW</small>
+                    <span class="fs-5 fw-bold @(Model.NetSavings >= 0 ? "text-primary" : "text-danger")">
+                        ₹@Model.NetSavings.ToString("N2")
+                    </span>
+                </div>
+                <div class="col-3">
+                    <small class="text-muted d-block fw-bold">SAVINGS RATE</small>
+                    <span class="fs-5 fw-bold @(savingsRate >= 20 ? "text-success" : "text-warning")">
+                        @savingsRate%
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Spending Summary -->
+        @if (Model.CategorySummary.Any())
+        {
+            <div class="mb-4">
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">Expenditures by Category</h6>
+                <table class="table table-sm table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-center">Transactions</th>
+                            <th class="text-end">Total Amount</th>
+                            <th class="text-end">% of Outflow</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cat in Model.CategorySummary)
+                        {
+                            <tr>
+                                <td>@cat.Category</td>
+                                <td class="text-center">@cat.TransactionCount</td>
+                                <td class="text-end fw-bold text-danger">₹@cat.Amount.ToString("N2")</td>
+                                <td class="text-end">@cat.Percentage%</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- Itemized Transaction Ledger -->
+        <div>
+            <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">Itemized Transaction Record</h6>
+            <table class="table table-sm table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th style="width: 15%;">Date</th>
+                        <th style="width: 15%;">Type</th>
+                        <th style="width: 25%;">Category / Source</th>
+                        <th style="width: 30%;">Description</th>
+                        <th style="width: 15%;" class="text-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Transactions.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-3 text-muted">No transactions in this period.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var t in Model.Transactions)
+                        {
+                            <tr>
+                                <td>@t.Date.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <span class="badge @(t.Type == "Income" ? "bg-success" : "bg-danger")">
+                                        @t.Type
+                                    </span>
+                                </td>
+                                <td>@t.CategoryOrSource</td>
+                                <td class="small text-muted">@(string.IsNullOrWhiteSpace(t.Description) ? "-" : t.Description)</td>
+                                <td class="text-end fw-bold @(t.Type == "Income" ? "text-success" : "text-danger")">
+                                    @(t.Type == "Income" ? "+" : "-") ₹@t.Amount.ToString("N2")
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer / Certification -->
+        <div class="mt-5 pt-3 border-top d-flex justify-content-between text-muted small">
+            <div>
+                ExpenseTrack Personal Finance Management System<br />
+                System-generated statement. No physical signature required.
+            </div>
+            <div class="text-end">
+                Page 1 of 1
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

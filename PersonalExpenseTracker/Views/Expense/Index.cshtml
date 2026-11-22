@@ -2,28 +2,115 @@
 
 @{
     ViewData["Title"] = "Expenses";
+    var categories = ViewBag.Categories as List<string> ?? new List<string>();
+    bool hasFilter = ViewBag.HasFilter ?? false;
+    decimal totalFilteredAmount = ViewBag.TotalFilteredAmount ?? 0;
 }
 
 <div class="container mt-4">
 
+    <!-- Top Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2>Expenses</h2>
-            <p class="text-muted mb-0">Track and manage all your expenditures</p>
+            <p class="text-muted mb-0">Track, filter, and manage all your expenditures</p>
         </div>
 
-        <a asp-action="Add" class="btn btn-danger">
-            + Add Expense
-        </a>
+        <div class="d-flex gap-2">
+            <a asp-controller="Analytics" asp-action="Index" class="btn btn-outline-primary">
+                📊 View Analytics
+            </a>
+            <a asp-action="Add" class="btn btn-danger">
+                + Add Expense
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="card p-3 border-0 shadow-sm mb-4 bg-light">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <!-- Search Keyword -->
+            <div class="col-md-3">
+                <label class="form-label small fw-bold mb-1">Search</label>
+                <input type="text" name="search" class="form-control form-control-sm"
+                       placeholder="Category or notes..." value="@ViewBag.Search" />
+            </div>
+
+            <!-- Category Select -->
+            <div class="col-md-2">
+                <label class="form-label small fw-bold mb-1">Category</label>
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    @foreach (var c in categories)
+                    {
+                        if (ViewBag.SelectedCategory == c)
+                        {
+                            <option value="@c" selected>@c</option>
+                        }
+                        else
+                        {
+                            <option value="@c">@c</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <!-- Start Date -->
+            <div class="col-md-2">
+                <label class="form-label small fw-bold mb-1">From Date</label>
+                <input type="date" name="startDate" class="form-control form-control-sm"
+                       value="@ViewBag.StartDate" />
+            </div>
+
+            <!-- End Date -->
+            <div class="col-md-2">
+                <label class="form-label small fw-bold mb-1">To Date</label>
+                <input type="date" name="endDate" class="form-control form-control-sm"
+                       value="@ViewBag.EndDate" />
+            </div>
+
+            <!-- Buttons -->
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm px-3 flex-grow-1">
+                    🔍 Filter
+                </button>
+                @if (hasFilter)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm px-2" title="Clear all filters">
+                        Clear
+                    </a>
+                }
+            </div>
+        </form>
+
+        <!-- Filter Result Summary -->
+        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top small text-muted">
+            <div>
+                Showing <strong>@Model.Count</strong> @(Model.Count == 1 ? "expense" : "expenses")
+                @if (hasFilter)
+                {
+                    <span class="badge bg-info-subtle text-info border ms-2">Filters Applied</span>
+                }
+            </div>
+            <div>
+                Total for this view: <strong class="text-danger fs-6">- ₹@totalFilteredAmount.ToString("N2")</strong>
+            </div>
+        </div>
     </div>
 
     @if (Model.Count == 0)
     {
-        <div class="card p-5 text-center shadow-sm">
+        <div class="card p-5 text-center shadow-sm border-0">
             <div class="mb-3" style="font-size: 2.5rem;">💸</div>
-            <h4>No expenses recorded yet</h4>
-            <p class="text-muted">Click the button below to add your first expense.</p>
+            <h4>No expenses match your search</h4>
+            <p class="text-muted">
+                @(hasFilter ? "Try adjusting your filter criteria or clear filters." : "Click the button below to add your first expense.")
+            </p>
             <div>
+                @if (hasFilter)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary me-2">Clear Filters</a>
+                }
                 <a asp-action="Add" class="btn btn-danger">
                     + Add Expense
                 </a>
@@ -32,10 +119,10 @@
     }
     else
     {
-        <div class="card shadow-sm">
+        <div class="card shadow-sm border-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead>
+                    <thead class="table-light">
                         <tr>
                             <th>Category</th>
                             <th>Amount</th>
